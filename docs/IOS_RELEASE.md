@@ -41,7 +41,9 @@ archives created before this option was enabled must be rebuilt. Scene-enabled
 native builds were verified on 20 November 2026: the app rendered its sign-in
 screen on iOS 27.2 and restored an authenticated session with live machine data
 on iOS 18.6. The device archive passed the scene, metadata, production API,
-privacy, and matching debug-symbol checks. Company signing remains pending.
+privacy, and matching debug-symbol checks. The App Store IPA was signed and
+verified for S&T's team. Apple processed version `1.0.0`, build `1`, and the
+build was saved on the App Store version on 23 November 2026.
 
 See [Expo's SDK 57 scene requirement](https://expo.dev/changelog/sdk-57#building-with-xcode-27-and-the-ios-27-sdk)
 and [SDK 57 migration details](https://github.com/expo/fyi/blob/main/ios-scene-lifecycle.md#staying-on-sdk-57-with-xcode-27).
@@ -143,36 +145,41 @@ under `../release-artifacts/stm-mexa-ios` records their URLs, checksums, and UUI
 
 ## Company signing and upload
 
-An unsigned archive is a verification artifact, not an upload-ready release.
-The local signing check could not find an S&T iOS development signing
-certificate with its private key or a provisioning profile for
-`com.stmcnc.mexa`. A company-signed archive and App Store upload are still
-pending.
-
-An authorized company developer must select the company team under the app
-target's **Signing & Capabilities** and resolve the missing signing assets.
-If Xcode reports `No Account for Team "LXXRDP97B2"`, complete the company
-Apple ID sign-in under **Xcode → Settings → Accounts** and confirm that the
-S&T team appears. A signed-in App Store Connect browser session does not
-establish Xcode's signing session.
-After those assets are configured locally, run this command from `MobileApp`
-to create the signed Release archive with the production API explicitly set:
+Xcode signs the app during App Store export. The verified local flow uses the
+scene-enabled archive above and `release/ios-export-options.plist`, which pins
+S&T's team, automatic App Store signing, and the source build number.
+If Xcode reports `No Account for Team "LXXRDP97B2"`, sign in under
+**Xcode → Settings → Accounts** with an Apple ID that belongs to the S&T team.
+Confirm the team appears in Xcode. Run the following from `MobileApp` to export
+the company-signed IPA.
 
 ```sh
-EXPO_PUBLIC_API_BASE_URL=https://stmapi.stmcnc.com/api EXPO_NO_TELEMETRY=1 \
-xcodebuild -workspace ios/STMMEXA.xcworkspace -scheme STMMEXA \
-  -configuration Release -sdk iphoneos \
-  -destination 'generic/platform=iOS' \
-  -jobs 2 \
-  -derivedDataPath ../release-artifacts/stm-mexa-ios/DerivedData-Xcode27 \
-  -archivePath ../release-artifacts/stm-mexa-ios/STM-MEXA-1.0.0-1-company.xcarchive \
-  DEVELOPMENT_TEAM=LXXRDP97B2 CODE_SIGN_STYLE=Automatic archive
+xcodebuild -exportArchive \
+  -archivePath ../release-artifacts/stm-mexa-ios/STM-MEXA-1.0.0-1-Xcode27-scenes-unsigned.xcarchive \
+  -exportPath ../release-artifacts/stm-mexa-ios/AppStoreExport-Signed \
+  -exportOptionsPlist release/ios-export-options.plist \
+  -allowProvisioningUpdates
 ```
 
-This command uses existing local signing assets. It does not enable remote
-provisioning updates, create certificates or profiles, or upload the archive.
-Verify the archive's app identifier, version, build number, signature, privacy
-manifest, and bundled production API before distribution.
+The provisioning flag lets Xcode obtain the configured team's signing assets.
+This command produces a local IPA. Verify that IPA's identifier, version,
+build, scene manifest, privacy declarations, production API, signature and
+embedded App Store profile. Both signing and provisioning must identify
+`LXXRDP97B2`, and `get-task-allow` must be false.
+
+After verifying the IPA, use a copy of the options to upload the build.
+
+```sh
+cp release/ios-export-options.plist \
+  ../release-artifacts/stm-mexa-ios/ExportOptions-AppStore-Upload.plist
+plutil -replace destination -string upload \
+  ../release-artifacts/stm-mexa-ios/ExportOptions-AppStore-Upload.plist
+xcodebuild -exportArchive \
+  -archivePath ../release-artifacts/stm-mexa-ios/STM-MEXA-1.0.0-1-Xcode27-scenes-unsigned.xcarchive \
+  -exportPath ../release-artifacts/stm-mexa-ios/AppStoreUpload-Xcode27 \
+  -exportOptionsPlist ../release-artifacts/stm-mexa-ios/ExportOptions-AppStore-Upload.plist \
+  -allowProvisioningUpdates
+```
 
 For an Xcode GUI archive, edit the ignored `ios/.xcode.env.local` file and add
 `export EXPO_PUBLIC_API_BASE_URL=https://stmapi.stmcnc.com/api`. Preserve its
@@ -181,10 +188,13 @@ build phase sources this file; a variable exported in a separate terminal
 does not update an already-open Xcode process. Repeat this local configuration
 if the native project is regenerated.
 
-In Xcode Organizer, use **Distribute App → App Store Connect**. After Apple
-processes the uploaded build, select version `1.0.0`, build `1`, in App Store
-Connect and complete testing and review. Each replacement upload needs a new
-`ios.buildNumber`; this does not require changing Android's version code.
+After Apple processes the upload, select the build on the App Store version
+page. Add the required screenshots in **App Previews and Screenshots**. Use
+**Add for Review** to validate the version and create the draft submission.
+Use **Submit for Review** when the listing and release settings are ready.
+Each replacement upload needs a new `ios.buildNumber` and a new archive.
+
+[Apple's review submission steps](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app)
 
 References: [Expo SDK 57 requirements](https://docs.expo.dev/versions/v57.0.0/),
 [Expo 57 app configuration](https://docs.expo.dev/versions/v57.0.0/config/app/),
