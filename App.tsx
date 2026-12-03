@@ -1,45 +1,44 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { BootstrapScreen } from './src/screens/BootstrapScreen';
 import { useAuthStore } from './src/store/authStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // No-op if already handled (e.g. fast refresh during development).
 });
+// Start the launch animation as soon as the native splash clears.
+if (Platform.OS === 'android') SplashScreen.setOptions({ duration: 0 });
 
 function AppShell() {
   const theme = useTheme();
   const bootstrap = useAuthStore((s) => s.bootstrap);
-  const status = useAuthStore((s) => s.status);
-  const [appReady, setAppReady] = useState(false);
+  const [navigationReady, setNavigationReady] = useState(false);
+  const [showLaunch, setShowLaunch] = useState(true);
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      await bootstrap();
-      if (alive) setAppReady(true);
-    })();
-    return () => { alive = false; };
+    void bootstrap();
   }, [bootstrap]);
 
-  const onLayoutRootView = useCallback(async () => {
-    if (appReady && status !== 'checking') {
-      await SplashScreen.hideAsync();
-    }
-  }, [appReady, status]);
-
-  if (!appReady) {
-    return null;
-  }
+  const onNavigationReady = useCallback(() => setNavigationReady(true), []);
+  const onLaunchFinished = useCallback(() => setShowLaunch(false), []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background }} onLayout={onLayoutRootView}>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <RootNavigator />
+      <View
+        style={{ flex: 1 }}
+        pointerEvents={showLaunch ? 'none' : 'auto'}
+        accessibilityElementsHidden={showLaunch}
+        importantForAccessibility={showLaunch ? 'no-hide-descendants' : 'auto'}
+      >
+        <RootNavigator onReady={onNavigationReady} />
+      </View>
+      {showLaunch && <BootstrapScreen ready={navigationReady} onFinish={onLaunchFinished} />}
     </View>
   );
 }

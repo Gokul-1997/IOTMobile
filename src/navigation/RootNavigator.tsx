@@ -5,7 +5,6 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useAuthStore } from '../store/authStore';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { ForgotPasswordScreen } from '../screens/auth/ForgotPasswordScreen';
-import { BootstrapScreen } from '../screens/BootstrapScreen';
 import { MachineDetailScreen } from '../screens/machine/MachineDetailScreen';
 import { MainTabs } from './MainTabs';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
@@ -14,7 +13,7 @@ import { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export function RootNavigator() {
+export function RootNavigator({ onReady }: { onReady?: () => void } = {}) {
   const theme = useTheme();
   const status = useAuthStore((s) => s.status);
   const authorizationVersion = useAuthStore((s) => s.authorizationVersion);
@@ -33,11 +32,11 @@ export function RootNavigator() {
   };
 
   if (status === 'checking') {
-    return <BootstrapScreen />;
+    return null;
   }
 
   return (
-    <NavigationContainer key={authorizationVersion} theme={navTheme}>
+    <NavigationContainer key={authorizationVersion} theme={navTheme} onReady={onReady}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {status === 'signedIn' ? (
           <>

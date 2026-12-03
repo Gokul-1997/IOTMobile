@@ -1,25 +1,66 @@
-import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
-import { ThemeText as Text } from '../components/ThemeText';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Platform, StyleSheet, useColorScheme } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { LaunchToolpath } from '../components/LaunchToolpath';
+import { StmMexaLogo } from '../components/StmMexaLogo';
 import { useTheme } from '../theme/ThemeProvider';
-import { BrandLogo } from '../components/StmMexaLogo';
 
-/* The moment between the splash and the first screen, while the saved
-   sign-in is read. It carries the splash on — the same ground (app.json:
-   white, or #0B0C10 in dark mode) and the original mark at the splash's
-   size — so the hand-over does not jump. */
-export function BootstrapScreen() {
-  const theme = useTheme();
+export function BootstrapScreen({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
+  const { reduceMotion } = useTheme();
+  const dark = useColorScheme() === 'dark';
+  const [opacity] = useState(() => new Animated.Value(1));
+  const splashHidden = useRef(false);
+  const [laidOut, setLaidOut] = useState(false);
+  const [motionComplete, setMotionComplete] = useState(false);
+
+  const onLayout = useCallback(() => {
+    if (splashHidden.current) return;
+    splashHidden.current = true;
+    SplashScreen.hide();
+    setLaidOut(true);
+  }, []);
+
+  const finishMotion = useCallback(() => setMotionComplete(true), []);
+
+  useEffect(() => {
+    if (!laidOut || !ready) return;
+    if (reduceMotion) { onFinish(); return; }
+    if (!motionComplete) return;
+    const fade = Animated.timing(opacity, {
+      toValue: 0,
+      duration: 220,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+      isInteraction: false,
+    });
+    fade.start(({ finished }) => { if (finished) onFinish(); });
+    return () => fade.stop();
+  }, [laidOut, ready, reduceMotion, motionComplete, opacity, onFinish]);
+
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.isDark ? '#0B0C10' : '#FFFFFF' }}>
-      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <BrandLogo width={theme.isDark ? 94 : 116} />
-      <View accessible accessibilityLabel="Loading"
-        style={{ position: 'absolute', bottom: '30%', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <ActivityIndicator color={theme.colors.textMuted} />
-        <Text style={{ color: theme.colors.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1.5 }}>LOADING</Text>
-      </View>
-    </View>
+    <Animated.View
+      onLayout={onLayout}
+      accessible
+      accessibilityLabel="Opening STM MEXA"
+      accessibilityViewIsModal
+      style={[styles.screen, { backgroundColor: dark ? '#0B0C10' : '#FFFFFF', opacity }]}
+    >
+      <StatusBar style={dark ? 'light' : 'dark'} hidden={laidOut && !reduceMotion} />
+      {reduceMotion ? <StmMexaLogo width={dark ? 94 : 116} onDark={dark} /> : (
+        <LaunchToolpath active={laidOut} dark={dark} onComplete={finishMotion} />
+      )}
+      {motionComplete && !ready && <ActivityIndicator color="#A6C4E3" style={styles.indicator} />}
+    </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indicator: { position: 'absolute', top: '70%' },
+});
