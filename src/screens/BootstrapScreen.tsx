@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Platform, StyleSheet, useColorScheme } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { LaunchToolpath } from '../components/LaunchToolpath';
+import { LaunchLogo } from '../components/LaunchLogo';
 import { StmMexaLogo } from '../components/StmMexaLogo';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -48,9 +48,9 @@ export function BootstrapScreen({ ready, onFinish }: { ready: boolean; onFinish:
     >
       <StatusBar style={dark ? 'light' : 'dark'} hidden={laidOut && !reduceMotion} />
       {reduceMotion ? <StmMexaLogo width={dark ? 94 : 116} onDark={dark} /> : (
-        <LaunchToolpath active={laidOut} dark={dark} onComplete={finishMotion} />
+        <LaunchLogo active={laidOut} dark={dark} onComplete={finishMotion} />
       )}
-      {motionComplete && !ready && <ActivityIndicator color="#A6C4E3" style={styles.indicator} />}
+      {motionComplete && !ready && <ActivityIndicator color={dark ? '#A6C4E3' : '#102B4E'} style={styles.indicator} />}
     </Animated.View>
   );
 }
