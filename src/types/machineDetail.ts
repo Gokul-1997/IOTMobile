@@ -16,6 +16,8 @@ export interface MachineDetailResponse {
   shift: {
     id: number | null;
     shift_code: string;
+    /** the shift's name, else its code: what the screens show (7 Dec 2026; older APIs send none) */
+    shift_name?: string | null;
   };
   operator: {
     operator_name: string;

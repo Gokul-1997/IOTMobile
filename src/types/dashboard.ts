@@ -23,6 +23,8 @@ export interface DashboardMachine {
 
 export interface DashboardShift {
   shift_code: string;
+  /** the shift's name, else its code: what the screens show (7 Dec 2026; older APIs send none) */
+  shift_name?: string | null;
   shiftElapsedMinutes: number;
   plannedMinutes: number;
 }

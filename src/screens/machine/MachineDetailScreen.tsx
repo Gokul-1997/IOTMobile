@@ -128,7 +128,7 @@ export function MachineDetailScreen({ route }: Props) {
   const live = detail?.live;
   const key = statusKey(live?.machine_status, live?.alarm);
   const inAlarm = !!live?.alarm;
-  const eyebrow = [detail?.shift?.shift_code, detail?.operator?.operator_name].filter((x) => x && x !== '--').join(' · ') || 'Machine';
+  const eyebrow = [detail?.shift?.shift_name || detail?.shift?.shift_code, detail?.operator?.operator_name].filter((x) => x && x !== '--').join(' · ') || 'Machine';
 
   const header = (
     // the back button is in the app bar (RootNavigator)
@@ -211,7 +211,7 @@ export function MachineDetailScreen({ route }: Props) {
 
             {/* the shift so far */}
             {timeline?.shift && (
-              <Card title={`Shift timeline · ${timeline.shift.code}`}>
+              <Card title={`Shift timeline · ${timeline.shift.name || timeline.shift.code}`}>
                 <ShiftTimeline data={timeline} />
               </Card>
             )}

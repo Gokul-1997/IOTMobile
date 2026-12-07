@@ -349,7 +349,7 @@ export function DashboardScreen() {
   const total = currentDashboard?.summary.total ?? 0;
   const hasMore = lastPage.current < totalPages.current;
 
-  const eyebrow = [user?.company_name, currentDashboard?.shift?.shift_code].filter(Boolean).join(' · ') || 'Live';
+  const eyebrow = [user?.company_name, currentDashboard?.shift?.shift_name || currentDashboard?.shift?.shift_code].filter(Boolean).join(' · ') || 'Live';
 
   const header = (
     <BrandHeader title="Shop Floor" eyebrow={eyebrow} right={canSee ? <LiveTag label={timeAgo(lastUpdated, now)} /> : undefined}>
