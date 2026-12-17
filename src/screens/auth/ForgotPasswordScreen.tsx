@@ -10,6 +10,7 @@ import { Button } from '../../components/Button';
 import { useTheme } from '../../theme/ThemeProvider';
 import * as authApi from '../../api/auth';
 import { RootStackParamList } from '../../navigation/types';
+import { ForgotReply, forgotProblem, forgotSentText } from './forgotOutcome';
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -18,8 +19,9 @@ function isValidEmail(value: string) {
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ForgotPassword'>;
 
 /*
- * Ask for a reset link. The answer is the same whether or not the address
- * has an account — saying which would tell a stranger who works here.
+ * Ask for a reset link. Since 17 Dec 2026 the answer says what happened: the
+ * email sent (and to which address), no account with that email (said under
+ * the field), an account or company turned off, or the email not sent.
  */
 export function ForgotPasswordScreen() {
   const theme = useTheme();
@@ -28,7 +30,7 @@ export function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<ForgotReply | null>(null);
   const [genericError, setGenericError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
@@ -39,10 +41,11 @@ export function ForgotPasswordScreen() {
     setGenericError(null);
     setSubmitting(true);
     try {
-      await authApi.forgotPassword(trimmed);
-      setSent(true);
-    } catch {
-      setGenericError('Cannot send the link just now. Check the connection and try again.');
+      setSent(await authApi.forgotPassword(trimmed));
+    } catch (e: any) {
+      const problem = forgotProblem(e);
+      if (problem.where === 'field') setEmailError(problem.text);
+      else setGenericError(problem.text);
     } finally {
       setSubmitting(false);
     }
@@ -63,13 +66,16 @@ export function ForgotPasswordScreen() {
           <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: theme.colors.successBg, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="mail-open-outline" size={30} color={theme.colors.success} />
           </View>
-          <Text style={{ fontSize: theme.type.body, color: theme.colors.textSecondary, textAlign: 'center', lineHeight: 22 }}>
-            If an account exists for{' '}
-            <Text style={{ color: theme.colors.textPrimary, fontWeight: theme.weight.bold as any }}>{email.trim()}</Text>,
-            a link to reset the password is on its way. It works once, for a limited time.
+          <Text accessibilityRole="text" accessibilityLiveRegion="polite"
+            style={{ fontSize: theme.type.body, color: theme.colors.textSecondary, textAlign: 'center', lineHeight: 22 }}>
+            {forgotSentText(sent, email.trim())}
           </Text>
         </View>
         <Button label="Back to sign in" variant="secondary" onPress={() => navigation.goBack()} />
+        <Pressable onPress={() => setSent(null)} accessibilityRole="button" hitSlop={8}
+          style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: theme.spacing.md }}>
+          <Text style={{ color: theme.colors.accent, fontSize: 15, fontWeight: theme.weight.bold as any }}>Use a different email</Text>
+        </Pressable>
       </AuthLayout>
     );
   }
@@ -80,7 +86,7 @@ export function ForgotPasswordScreen() {
       <TextField
         label="Email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={value => { setEmail(value); if (emailError) setEmailError(undefined); }}
         error={emailError}
         placeholder="you@company.com"
         autoCapitalize="none"
