@@ -68,11 +68,14 @@ export function PictureSettings() {
   return (
     <Card title="Company picture">
       <View style={{ gap: 10 }}>
+        {pending && <Text style={{ color: colors.textPrimary, fontWeight: '600' }}>
+          {user.username || user.email} · {user.company_name || 'Your company'}
+        </Text>}
         {pending && <Image source={{ uri: pending.uri }} accessibilityLabel="Selected logo preview" resizeMode="contain"
           style={{ height: 90, width: '100%', borderRadius: 10, backgroundColor: '#fff' }} />}
         <Text style={{ color: colors.textSecondary, lineHeight: 20 }}>
           {pending === undefined ? 'Your team shares this picture on mobile and web. Use a JPG, PNG or WebP up to 5 MB and 2560 pixels per side.'
-            : pending ? 'Use this picture for everyone in your company?' : 'Remove this logo for everyone in your company? Initials will appear instead.'}
+            : pending ? 'Upload this logo and show it to everyone in your company on mobile and web?' : 'Remove this logo for everyone in your company? Initials will appear instead.'}
         </Text>
         {pending === undefined ? <>
           <Button variant="secondary" icon="image-outline" label={user.company_logo_url ? 'Change logo' : 'Choose logo'} onPress={select} loading={busy} />
