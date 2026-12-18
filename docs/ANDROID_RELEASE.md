@@ -1,4 +1,14 @@
-# STM MEXA: first Android release
+# STM MEXA Android releases
+
+## 1.0.1 (4)
+
+The first production candidate for India is `STM-MEXA-1.0.1-4-STMCNC.aab`.
+The matching test APK and verification reports are in
+`../release-artifacts/stm-mexa-android/1.0.1-4/`. Use the AAB for Google Play.
+The signing key matches the closed test. Keep the private signing files out of Git.
+Check Publishing overview for the review status and Production for availability.
+
+## Previous closed test
 
 | Item | Value |
 | --- | --- |
@@ -7,7 +17,7 @@
 | App name | STM MEXA |
 | Android package | `com.stmcnc.mexa` |
 | Initial app version (`versionName`) | `1.0.0` |
-| Current Android build (`versionCode`) | `3` |
+| Closed testing build (`versionCode`) | `3` |
 | API | `https://stmapi.stmcnc.com/api` |
 
 The two email addresses can differ. The app was built locally without a personal Expo account. The signed files are in `release-artifacts/stm-mexa-android` beside the `MobileApp` folder:
@@ -15,7 +25,7 @@ The two email addresses can differ. The app was built locally without a personal
 - `STM-MEXA-1.0.0-3-STMCNC.apk`: install directly on an Android test phone.
 - `STM-MEXA-1.0.0-3-STMCNC.aab`: upload for the new Play Store listing.
 
-Use the current build `3` files with the `STMCNC` suffix. Earlier build `1` and `2` files
+Build `3` was released to closed testing. Earlier build `1` and `2` files
 and files without this suffix are superseded for new uploads. The app's displayed
 name is **STM MEXA** and its package is **`com.stmcnc.mexa`**. Only upload the AAB
 to a Play Console app registered with that exact package.
