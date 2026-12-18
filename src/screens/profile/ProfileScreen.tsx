@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { CompanyAvatar } from '../../components/CompanyAvatar';
+import { apiClient } from '../../api/client';
+import { sessionVersion } from '../../api/session';
+import { PictureSettings, PasswordSettings, patchPicture } from './AccountSettings';
 import { View, ScrollView, Pressable, Switch } from 'react-native';
 import { ThemeText as Text } from '../../components/ThemeText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -58,20 +62,33 @@ export function ProfileScreen() {
   const aiConsent = useAssistantStore((s) => s.consent);
 
   const name = user?.username || user?.email || 'User';
-  const initials = name.split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'U';
+  const [profile, setProfile] = useState<{ plant_name?: string; mobile?: string; last_login_at?: string } | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    const request = new AbortController();
+    const version = sessionVersion();
+    void apiClient.get('/auth/me', { signal: request.signal }).then(({ data }) => {
+      const details = data?.data;
+      if (request.signal.aborted || !details || version !== sessionVersion() ||
+          String(details.id) !== String(user.id) || String(details.company_id) !== String(user.company_id)) return;
+      setProfile(details);
+      // Do not overwrite a logo just saved while this request was in flight.
+      if (useAuthStore.getState().user?.company_logo_url === user.company_logo_url && 'company_logo_url' in details) {
+        patchPicture(user, version, details.company_logo_url);
+      }
+    }).catch(() => {}); // The sign-in record remains available when offline.
+    return () => request.abort();
+  }, [user?.id, user?.company_id]);
   const roles = (user?.roles ?? []).map(roleWord).join(', ') || '—';
   let host = API_BASE_URL;
   try { host = new URL(API_BASE_URL).host; } catch { /* keep the raw value */ }
 
   return (
     <StmScreen>
-      <ScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
         <BrandHeader title="Profile" eyebrow={user?.company_name || 'Account'}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginTop: theme.spacing.lg }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1.5,
-              borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#fff', fontSize: 20, fontWeight: theme.weight.heavy as any }}>{initials}</Text>
-            </View>
+            <CompanyAvatar size={68} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: '#fff', fontSize: 18, fontWeight: theme.weight.heavy as any }}>{name}</Text>
               <Text numberOfLines={1} style={{ color: theme.colors.onHeaderMuted, fontSize: 13 }}>{user?.email}</Text>
@@ -82,9 +99,15 @@ export function ProfileScreen() {
         <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
           <Card title="Account" padded={false} style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg }}>
             <Row icon="business-outline" label="Company" value={user?.company_name || '—'} />
+            {!!profile?.plant_name && <Row icon="location-outline" label="Plant" value={profile.plant_name} />}
+            {!!profile?.mobile && <Row icon="call-outline" label="Phone" value={profile.mobile} />}
+            {!!profile?.last_login_at && <Row icon="time-outline" label="Last sign-in" value={new Date(profile.last_login_at).toLocaleString()} />}
             <Row icon="shield-checkmark-outline" label="Role" value={roles} />
             <Row icon="mail-outline" label="Email" value={user?.email || '—'} last />
           </Card>
+
+          <PictureSettings />
+          <PasswordSettings />
 
           <Card title="Appearance">
             <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radius.md, padding: 4 }}>

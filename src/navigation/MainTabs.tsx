@@ -10,6 +10,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useAuthStore } from '../store/authStore';
 import { AppBar } from '../components/AppBar';
 import { hasPermission, mayUseAssistant, SCREEN_PERMISSION } from '../auth/permissions';
+import { ChartsScreen } from '../screens/charts/ChartsScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { AlarmsScreen } from '../screens/alarms/AlarmsScreen';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
@@ -21,6 +22,7 @@ import { connectSocketQuietly, onUnreadCount } from '../api/socket';
 
 export type MainTabParamList = {
   Dashboard: undefined;
+  Charts: undefined;
   Alarms: undefined;
   Notifications: undefined;
   Assistant: undefined;
@@ -29,6 +31,7 @@ export type MainTabParamList = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const ICONS: Record<keyof MainTabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
+  Charts: ['bar-chart', 'bar-chart-outline'],
   Dashboard: ['grid', 'grid-outline'],
   Alarms: ['warning', 'warning-outline'],
   Notifications: ['notifications', 'notifications-outline'],
@@ -55,6 +58,8 @@ export function MainTabs() {
   const canAlarms = hasPermission(user, SCREEN_PERMISSION.alarms);
   const canAssistant = mayUseAssistant(user);
   const assistantStatus = useAssistantStore(s => s.status);
+  const canCharts = hasPermission(user, 'page:charts:view') || hasPermission(user, 'page:dashboard:live:view')
+    || (canAssistant && assistantStatus?.enabled === true);
   const fetchAssistantStatus = useAssistantStore(s => s.fetchStatus);
   const revokeAssistant = useAssistantStore(s => s.revoke);
   const [unread, setUnread] = useState(0);
@@ -84,7 +89,7 @@ export function MainTabs() {
         if (alive && requestedAt === liveChanges) setUnread(n);
       }).catch(() => {});
       if (canAlarms) {
-        alarmsApi.getAlarms({ active: true, is_resolved: false, limit: 1 })
+        alarmsApi.getAlarms({ active: true, limit: 1 })
           .then((r) => alive && setActiveAlarms(r.pagination.total)).catch(() => {});
       }
     };
@@ -100,7 +105,7 @@ export function MainTabs() {
       screenOptions={({ route, navigation }) => ({
         // the logo and the profile, over every tab
         header: () => (
-          <AppBar onProfile={() => navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()?.navigate('Profile')} />
+          <AppBar helpScreen={route.name} onProfile={() => navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()?.navigate('Profile')} />
         ),
         tabBarActiveTintColor: theme.colors.accent,
         tabBarInactiveTintColor: theme.colors.textMuted,
@@ -124,11 +129,12 @@ export function MainTabs() {
       })}
     >
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Machines' }} />
+      {canCharts && <Tab.Screen name="Charts" component={ChartsScreen} />}
       {canAlarms && (
         <Tab.Screen name="Alarms" component={AlarmsScreen} options={{ tabBarBadge: badge(activeAlarms), tabBarAccessibilityLabel: `Alarms, ${activeAlarms} active` }} />
       )}
       <Tab.Screen name="Notifications" component={NotificationsScreen}
-        options={{ tabBarBadge: badge(unread), tabBarAccessibilityLabel: `Notifications, ${unread} unread` }} />
+        options={{ tabBarLabel: 'Inbox', tabBarBadge: badge(unread), tabBarAccessibilityLabel: `Notifications, ${unread} unread` }} />
       {canAssistant && assistantStatus?.enabled === true && (
         <Tab.Screen name="Assistant" component={AssistantScreen}
           listeners={{ focus: () => { void fetchAssistantStatus(); } }}

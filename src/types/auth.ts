@@ -4,6 +4,7 @@ export interface AuthUser {
   email: string;
   username: string;
   company_name: string | null;
+  company_logo_url?: string | null;
   plant_id: number | string | null;
   company_id: number | string | null;
   user_type: string;

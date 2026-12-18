@@ -51,6 +51,7 @@ function fixture(t, handler = options => pageData(options.page)) {
     if (name === '@react-navigation/native') return { useNavigation: () => ({}), useIsFocused: () => active };
     if (name === '../../hooks/useAppActive') return { useAppActive: () => active };
     if (name === '../../theme/ThemeProvider') return { useTheme: () => ({ spacing: {}, colors: {}, radius: {}, font: {}, weight: {}, textScale: {} }) };
+    if (name === '../../store/prefs') return { getPref: async () => null, setPref: async () => {} };
     if (name === '../../store/authStore') return { useAuthStore: selector => selector({ user }) };
     if (name === '../../auth/permissions') return { ...access, hasPermission: (...args) => allowed && access.hasPermission(...args) };
     if (name === '../../api/dashboard') return { DASHBOARD_PAGE_SIZE: 6, getDashboard: async options => { calls.push(options); return respond(options); } };
@@ -228,4 +229,19 @@ test('unwatched cached cards are not marked offline solely because they were off
   await f.tick(61_000);
   assert.equal(f.list().data.find(machine => machine.machine_id === 1).status, 'RUNNING');
   assert.equal(f.list().data.find(machine => machine.machine_id === 7).status, 'OFFLINE');
+});
+
+test('a live transition removes a running card from Idle without making another request', async t => {
+  const f = fixture(t, options => {
+    const data = pageData(1, { total: 2, ids: [1, 2] });
+    data.machines.forEach(m => m.status = 'IDLE');
+    return data;
+  });
+  await f.settle(); f.filter('IDLE'); await f.settle(); await f.visible([1, 2]);
+  const reads = f.calls.length;
+  assert.deepEqual(f.ids(), [1, 2]);
+  f.event({ machine_id: 1, machine_status: 'RUN', alarm: false, received_at: Date.now() / 1000 });
+  await f.tick(600);
+  assert.deepEqual(f.ids(), [2]);
+  assert.equal(f.calls.length, reads);
 });

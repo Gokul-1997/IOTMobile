@@ -200,3 +200,22 @@ test('signed-out navigation registers only authentication screens', () => {
   const names = fixture.stackRoutes().map(route => route.props.name);
   assert.deepEqual(names, ['Login', 'ForgotPassword']);
 });
+
+test('every mobile tab has the contextual guide and Charts follows data or enabled AI access', () => {
+  const f = navigatorFixture();
+  for (const [grants, enabled, visible] of [
+    [['page:assistant:view'], true, true], [['page:assistant:view'], false, false],
+    [['page:dashboard:view'], true, false], [['page:charts:view'], false, true],
+    [['page:dashboard:live:view'], false, true],
+  ]) {
+    f.state.user = { ...companyAdmin, company_permissions: grants };
+    f.assistant.status = { enabled };
+    const tabs = f.tabRoutes();
+    assert.equal(tabs.some(t => t.props.name === 'Charts'), visible);
+    for (const tab of tabs) {
+      const name = tab.props.name;
+      const opts = f.tabs().props.screenOptions({ route: { name }, navigation: {} });
+      assert.equal(opts.header().props.helpScreen, name);
+    }
+  }
+});

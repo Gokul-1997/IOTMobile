@@ -5,8 +5,31 @@ status colours and light/dark palette. Appearance supports Light, Dark and Syste
 and remembers the choice on the device.
 
 Profile opens from the top-right account avatar on the main screens and machine
-detail. Its back action returns to the previous screen; Profile is no longer a
-bottom tab.
+detail. The avatar shows the shared company logo or initials. A company admin
+can preview, replace or remove the picture for the whole company. Contact and role
+details are read-only. Changing your password ends the session. Appearance,
+support, AI consent and sign out stay in Profile.
+
+Tap the info icon for a walkthrough of the current screen. On Machines, search
+by serial number, choose a status and select Cards or List. The layout is saved
+per company and user on this device. Alarm filters distinguish controller state
+(Active now or Cleared) from human review (Unresolved or Resolved).
+
+## Charts and launch assets
+
+Use Charts → New to select a machine, date, shift and output measure. Preview
+the data, then choose the presentation and save it. Data access requires
+`page:charts:view` or `page:dashboard:live:view`. The enabled assistant also
+saves supported chart responses automatically. The library stores snapshots
+locally in secure storage, scoped to the signed-in account, company, plant and
+access revision. The web preview uses session storage. These snapshots do not
+sync to another device. Removing one leaves the original production data intact.
+
+The empty page plays `assets/charts-guide.mp4`. The standalone logo video is
+`release/MEXA-Logo.mp4`. The launch screen animates the vector logo and
+honors reduced motion. Rebuild native clients with Expo prebuild or EAS so
+the image picker and video modules are linked. Refresh the generated projects
+after adding dependencies. Back up any manual native changes first.
 
 The Shop Floor list loads six machines at a time through the shared `/dashboard`
 API. Scrolling near the bottom appends the next six, with a loading indicator

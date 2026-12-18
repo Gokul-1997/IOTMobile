@@ -1,9 +1,14 @@
 import { apiClient } from './client';
-import { ChartDataResponse } from '../types/chart';
+import type { ChartDataResponse, ChartMeta } from '../types/chart';
+
+export async function getChartMeta(signal?: AbortSignal): Promise<ChartMeta> {
+  const { data } = await apiClient.get<{ data: ChartMeta }>('/charts/meta', { signal });
+  return data.data;
+}
 
 export async function getHourlyProduction(
   machineId: number,
-  shiftId: number,
+  shiftId: number | undefined,
   date: string,
   signal?: AbortSignal
 ): Promise<ChartDataResponse> {

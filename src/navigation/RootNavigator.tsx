@@ -44,14 +44,14 @@ export function RootNavigator({ onReady }: { onReady?: () => void } = {}) {
             <Stack.Screen name="Profile" component={ProfileScreen} options={({ navigation }) => ({
               animation: theme.reduceMotion ? 'none' : 'slide_from_right',
               headerShown: true,
-              header: () => <AppBar profileActive onBack={() => navigation.goBack()} />,
+              header: () => <AppBar helpScreen="Profile" profileActive onBack={() => navigation.goBack()} />,
             })} />
             {/* the app bar again, with a back button before the logo */}
             <Stack.Screen name="MachineDetail" component={MachineDetailScreen} options={({ navigation }) => ({
               animation: theme.reduceMotion ? 'none' : 'slide_from_right',
               headerShown: true,
               header: () => (
-                <AppBar onBack={() => navigation.goBack()} onProfile={() => navigation.navigate('Profile')} />
+                <AppBar helpScreen="MachineDetail" onBack={() => navigation.goBack()} onProfile={() => navigation.navigate('Profile')} />
               ),
             })} />
           </>

@@ -14,6 +14,8 @@ import { useAuthStore } from '../../store/authStore';
 import { useAppActive } from '../../hooks/useAppActive';
 import { reportAnswer } from '../../api/assistant';
 import type { AssistantMessage, AssistantSource } from '../../types/assistant';
+import { chartPrompt } from '../../store/chartLibrary';
+import { ChartView } from '../charts/ChartView';
 
 function day(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -114,7 +116,7 @@ const Message = React.memo(function Message({ message, name, disabled, question 
       <Text style={{ color: theme.colors.onFieldMuted, fontSize: 10, fontWeight: '700', marginBottom: 6, marginHorizontal: 3 }}>
         {user ? 'YOU' : name.toUpperCase()}
       </Text>
-      <View style={{ maxWidth: user ? '90%' : '100%', minWidth: user ? undefined : '75%',
+      <View style={{ maxWidth: user ? '90%' : '100%', minWidth: user ? undefined : '75%', width: message.chart ? '100%' : undefined,
         borderRadius: theme.radius.lg, borderTopRightRadius: user ? 4 : theme.radius.lg,
         borderTopLeftRadius: user ? theme.radius.lg : 4,
         backgroundColor: user ? theme.colors.primary : theme.colors.surface, padding: 14,
@@ -122,6 +124,15 @@ const Message = React.memo(function Message({ message, name, disabled, question 
         <Text selectable style={{ color: user ? theme.colors.onPrimary : theme.colors.textPrimary, fontSize: 14, lineHeight: 22 }}>
           {message.text}
         </Text>
+        {message.chart && (
+          <View style={{ marginTop: 16, gap: 10 }}>
+            <ChartView chart={message.chart} />
+            <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, fontWeight: '600',
+              color: message.chartSaved ? theme.colors.success : theme.colors.warning }}>
+              {message.chartSaved ? 'Saved to Charts' : 'Could not save this chart on this device.'}
+            </Text>
+          </View>
+        )}
         {!user && !!message.sources?.length ? (
           <View style={{ gap: 7, marginTop: 14 }}>
             <Text style={{ color: theme.colors.textMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.8 }}>SOURCES</Text>
@@ -214,10 +225,10 @@ export function AssistantScreen() {
                   <Text style={{ color: theme.colors.textSecondary, fontSize: 14, lineHeight: 22, marginTop: 10 }}>
                     {status?.welcome || 'Ask about your company’s records and how to use MEXA.'}
                   </Text>
-                  {!!status?.suggestions?.length && !closed ? (
+                  {!closed ? (
                     <View style={{ gap: 8, marginTop: 22 }}>
                       <Text style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.9, color: theme.colors.textMuted, marginBottom: 2 }}>TRY ASKING</Text>
-                      {status.suggestions.slice(0, 6).map(suggestion => (
+                      {[...new Set([chartPrompt, ...(status?.suggestions ?? [])])].slice(0, 6).map(suggestion => (
                         <Pressable key={suggestion} onPress={() => send(suggestion)} disabled={disabled}
                           accessibilityRole="button" accessibilityLabel={suggestion} accessibilityState={{ disabled }}
                           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10,

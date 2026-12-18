@@ -1,3 +1,5 @@
+import type { ChartSnapshot } from './chart';
+
 export interface AssistantAllowance {
   limit: number;
   used: number;
@@ -27,6 +29,7 @@ export interface AssistantSource {
 export type AssistantKind = 'answer' | 'clarify' | 'out_of_scope' | 'restricted' | 'not_found' | 'limit' | 'note';
 export interface AssistantReply {
   kind: AssistantKind;
+  chart?: ChartSnapshot | null;
   text: string;
   sources: AssistantSource[];
   allowance?: AssistantAllowance;
@@ -36,6 +39,8 @@ export interface AssistantReply {
 
 export interface AssistantMessage {
   id: string;
+  chart?: ChartSnapshot;
+  chartSaved?: boolean;
   role: 'user' | 'assistant';
   text: string;
   kind?: AssistantKind | 'error';

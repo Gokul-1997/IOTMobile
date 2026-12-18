@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Platform, StyleSheet, useColorScheme } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { LaunchLogo } from '../components/LaunchLogo';
-import { StmMexaLogo } from '../components/StmMexaLogo';
+import { LaunchLogo, MEXA_TAGLINE } from '../components/LaunchLogo';
 import { useTheme } from '../theme/ThemeProvider';
 
 export function BootstrapScreen({ ready, onFinish }: { ready: boolean; onFinish: () => void }) {
@@ -25,7 +24,10 @@ export function BootstrapScreen({ ready, onFinish }: { ready: boolean; onFinish:
 
   useEffect(() => {
     if (!laidOut || !ready) return;
-    if (reduceMotion) { onFinish(); return; }
+    if (reduceMotion) {
+      const hold = setTimeout(onFinish, 850);
+      return () => clearTimeout(hold);
+    }
     if (!motionComplete) return;
     const fade = Animated.timing(opacity, {
       toValue: 0,
@@ -42,15 +44,15 @@ export function BootstrapScreen({ ready, onFinish }: { ready: boolean; onFinish:
     <Animated.View
       onLayout={onLayout}
       accessible
-      accessibilityLabel="Opening STM MEXA"
+      accessibilityLabel={`Opening STM MEXA. ${MEXA_TAGLINE}`}
       accessibilityViewIsModal
       style={[styles.screen, { backgroundColor: dark ? '#0B0C10' : '#FFFFFF', opacity }]}
     >
       <StatusBar style={dark ? 'light' : 'dark'} hidden={laidOut && !reduceMotion} />
-      {reduceMotion ? <StmMexaLogo width={dark ? 94 : 116} onDark={dark} /> : (
-        <LaunchLogo active={laidOut} dark={dark} onComplete={finishMotion} />
+      <LaunchLogo active={laidOut} dark={dark} reduceMotion={reduceMotion} onComplete={finishMotion} />
+      {(motionComplete || reduceMotion) && !ready && (
+        <ActivityIndicator color={dark ? '#A6C4E3' : '#102B4E'} style={styles.indicator} />
       )}
-      {motionComplete && !ready && <ActivityIndicator color={dark ? '#A6C4E3' : '#102B4E'} style={styles.indicator} />}
     </Animated.View>
   );
 }
@@ -62,5 +64,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  indicator: { position: 'absolute', top: '70%' },
+  indicator: { position: 'absolute', top: '78%' },
 });

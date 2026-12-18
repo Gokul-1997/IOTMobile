@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { useTheme } from '../../theme/ThemeProvider';
 import { StatusKey } from '../../theme/colors';
+import { getPref, setPref } from '../../store/prefs';
 import { useAuthStore } from '../../store/authStore';
 import { hasPermission, SCREEN_PERMISSION } from '../../auth/permissions';
 import { BrandHeader, LiveTag } from '../../components/BrandHeader';
@@ -77,6 +78,21 @@ export function DashboardScreen() {
   const [filter, setFilter] = useState<Filter>('ALL');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const layoutKey = 'mexa.home.' + user?.company_id + '.' + user?.id;
+  const [layout, setLayout] = useState<'Cards' | 'List'>('Cards');
+  const [layoutReady, setLayoutReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setLayoutReady(false);
+    void getPref(layoutKey).then(value => {
+      if (active) {
+        setLayout(value === 'List' ? 'List' : 'Cards');
+        setLayoutReady(true);
+      }
+    });
+    return () => { active = false; };
+  }, [layoutKey]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const listRef = useRef<FlatList<DashboardMachine>>(null);
@@ -339,7 +355,11 @@ export function DashboardScreen() {
   }, [scopeKey, resetFeed, fetchSilently]);
 
   const currentDashboard = dataScope.current === scopeKey ? dashboard : null;
-  const shown = currentDashboard?.machines ?? [];
+  // Server filters its paged snapshot, but socket patches and the offline
+  // timer can move a machine out of the selection between snapshots.
+  const searching = query.trim() !== search;
+  const shown = (currentDashboard?.machines ?? []).filter(machine =>
+    filter === 'ALL' || (filter === 'ALARM' ? machine.alarm : machine.status === filter));
   const counts = {
     RUNNING: currentDashboard?.summary.running ?? 0,
     IDLE: currentDashboard?.summary.idle ?? 0,
@@ -347,7 +367,7 @@ export function DashboardScreen() {
     OFFLINE: currentDashboard?.summary.offline ?? 0,
   };
   const total = currentDashboard?.summary.total ?? 0;
-  const hasMore = lastPage.current < totalPages.current;
+  const hasMore = lastPage.current > 0 && lastPage.current < totalPages.current;
 
   const eyebrow = [user?.company_name, currentDashboard?.shift?.shift_name || currentDashboard?.shift?.shift_code].filter(Boolean).join(' · ') || 'Live';
 
@@ -381,7 +401,7 @@ export function DashboardScreen() {
     <StmScreen>
       <FlatList<DashboardMachine>
         ref={listRef}
-        key={scopeKey}
+        keyboardShouldPersistTaps="handled"
         onEndReached={() => loadMore()}
         onEndReachedThreshold={0.4}
         initialNumToRender={dashboardApi.DASHBOARD_PAGE_SIZE}
@@ -389,7 +409,7 @@ export function DashboardScreen() {
         windowSize={5}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
-        data={loading ? [] : shown}
+        data={loading || searching ? [] : shown}
         keyExtractor={(m) => String(m.machine_id)}
         contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.onField} />}
@@ -409,20 +429,44 @@ export function DashboardScreen() {
                   { key: 'OFFLINE', label: 'Offline', count: counts.OFFLINE, dot: theme.colors.offline },
                 ]}
               />
-              <View style={{ marginHorizontal: theme.spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44,
-                paddingHorizontal: 12, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface }}>
-                <Ionicons name="search" size={18} color={theme.colors.textMuted} />
-                <TextInput value={query} onChangeText={setQuery} placeholder="Search machine"
-                  placeholderTextColor={theme.colors.textMuted} accessibilityLabel="Search machine"
+              <View style={{ marginHorizontal: theme.spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50,
+                paddingHorizontal: 14, borderRadius: theme.radius.lg, borderWidth: 2,
+                borderColor: searchFocused ? theme.colors.accent : theme.colors.border, backgroundColor: theme.colors.surface }}>
+                <Ionicons name="search" size={21} color={theme.colors.accent} />
+                <TextInput value={query} onChangeText={setQuery} placeholder="Search by machine serial no."
+                  onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
+                  onSubmitEditing={() => setSearch(query.trim())}
+                  placeholderTextColor={theme.colors.textMuted} accessibilityLabel="Search by machine serial number"
                   autoCapitalize="none" autoCorrect={false} returnKeyType="search" maxLength={100}
                   style={{ flex: 1, color: theme.colors.textPrimary, fontSize: 15, fontFamily: theme.font.regular, paddingVertical: 10 }} />
                 {/* a real button, 44 wide with its slop: an icon alone was too small to hit and not announced as a button */}
                 {query ? (
-                  <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={4}
+                  <Pressable onPress={() => { setQuery(''); setSearch(''); }} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={4}
                     style={{ width: 36, height: 36, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="close-circle" size={18} color={theme.colors.textMuted} />
+                    <Ionicons name="close-circle" size={22} color={theme.colors.textMuted} />
                   </Pressable>
                 ) : null}
+              </View>
+              <View style={{ marginHorizontal: theme.spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+                <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.onField, fontWeight: '700', flexShrink: 1 }}>
+                  {searching || loading ? 'Searching…' : (currentDashboard?.pagination?.total ?? shown.length) + (search ? ' results' : ' machines')}
+                </Text>
+                <View accessibilityRole="radiogroup" accessibilityLabel="Home layout" style={{ flexDirection: 'row', padding: 3, backgroundColor: theme.colors.fieldChip, borderRadius: theme.radius.md }}>
+                  {(['Cards', 'List'] as const).map(option => {
+                    const selected = option === layout;
+                    const ink = selected ? theme.colors.accent : theme.colors.onField;
+                    return (
+                      <Pressable key={option} accessibilityRole="radio" accessibilityLabel={option + ' layout'}
+                        accessibilityState={{ checked: selected, disabled: !layoutReady }} disabled={!layoutReady}
+                        onPress={() => { setLayout(option); void setPref(layoutKey, option); }}
+                        style={{ minHeight: 44, paddingHorizontal: 10, gap: 5, flexDirection: 'row', alignItems: 'center',
+                          backgroundColor: selected ? theme.colors.surface : 'transparent', borderRadius: theme.radius.sm }}>
+                        <Ionicons name={option === 'Cards' ? 'grid-outline' : 'list-outline'} size={17} color={ink} />
+                        <Text style={{ color: ink, fontSize: 13, fontWeight: '700' }}>{option}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
               {error && error !== 'forbidden' && currentDashboard ? (
                 <View accessibilityRole="alert" style={{ marginHorizontal: theme.spacing.lg, padding: 10, borderRadius: theme.radius.md, backgroundColor: theme.colors.warningBg, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -442,12 +486,12 @@ export function DashboardScreen() {
         ItemSeparatorComponent={() => <View style={{ height: theme.spacing.md }} />}
         renderItem={({ item }) => (
           <View style={{ paddingHorizontal: theme.spacing.lg }}>
-            <MachineCard m={item} onPress={canOpenMachine
+            <MachineCard m={item} compact={layout === 'List'} onPress={canOpenMachine
               ? () => navigation.navigate('MachineDetail', { machineId: item.machine_id, machineName: item.machine_serial_no })
               : undefined} />
           </View>
         )}
-        ListFooterComponent={!loading && shown.length > 0 ? (
+        ListFooterComponent={!loading && !searching && (shown.length > 0 || hasMore) ? (
           <View style={{ padding: theme.spacing.lg, gap: 12, alignItems: 'center' }}>
             {loadingMore ? <ActivityIndicator accessibilityLabel="Loading more machines" color={theme.colors.onField} />
               : moreError ? <>
@@ -460,7 +504,7 @@ export function DashboardScreen() {
                 : <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.onFieldMuted }}>End of machine list</Text>}
           </View>
         ) : null}
-        ListEmptyComponent={loading ? null : error === 'forbidden'
+        ListEmptyComponent={loading || searching || hasMore ? null : error === 'forbidden'
           ? <NoAccess what="the shop floor" />
           : !currentDashboard && error
             ? <EmptyState icon="cloud-offline-outline" tone="danger" title="Cannot reach the server" message={error} actionLabel="Try again" onAction={onRefresh} />

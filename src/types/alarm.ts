@@ -3,11 +3,9 @@
 // PATCH /:id/resolve. Distinct from `notifications` (types/notification.ts):
 // alarms are the machine-alert record with a resolve workflow; notifications
 // are the broader per-user inbox (which an alarm also posts into).
-/* alarm_type is the controller's alarm name ("AIR PRESSURE LOW"), and the
-   controllers report severity as CRITICAL or NORMAL — not the LOW / MEDIUM /
-   HIGH set this file used to assume, which put "Low" on every alarm. */
+// Keep the original controller name and priority, including vendor-specific values.
 export type AlarmType = string;
-export type AlarmSeverity = string;
+export type AlarmSeverity = string | null;
 
 export interface MachineAlarm {
   id: number;

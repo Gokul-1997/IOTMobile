@@ -1,15 +1,13 @@
 import React from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { ThemeText as Text } from './ThemeText';
+import { CompanyAvatar } from './CompanyAvatar';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { useAuthStore } from '../store/authStore';
+import { ScreenHelp, HelpScreen } from './ScreenHelp';
 import { BrandLogo } from './StmMexaLogo';
-
-const initialsOf = (name: string) =>
-  name.split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 
 /*
  * The bar over every signed-in screen, as on the web app: the STM MEXA mark
@@ -18,7 +16,8 @@ const initialsOf = (name: string) =>
  * It stays put while the screen scrolls under it, and it starts below the
  * status bar, notch or Dynamic Island by the top inset on every phone.
  */
-export function AppBar({ onBack, onProfile, profileActive = false }: {
+export function AppBar({ helpScreen, onBack, onProfile, profileActive = false }: {
+  helpScreen: HelpScreen;
   onBack?: () => void;
   onProfile?: () => void;
   /** on the Profile screen itself: the initials show as the current place */
@@ -46,21 +45,19 @@ export function AppBar({ onBack, onProfile, profileActive = false }: {
               <Ionicons name="chevron-back" size={26} color={theme.colors.textPrimary} />
             </Pressable>
           ) : null}
-          <BrandLogo width={84} />
+          <BrandLogo width={116} />
         </View>
 
-        <Pressable onPress={onProfile} disabled={!onProfile || profileActive} hitSlop={6}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <ScreenHelp screen={helpScreen} />
+          <Pressable onPress={onProfile} disabled={!onProfile || profileActive} hitSlop={6}
           accessibilityRole="button" accessibilityLabel={name ? `Profile, ${name}` : 'Profile'}
           accessibilityState={{ selected: profileActive }}
           style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
             borderWidth: 2, borderColor: profileActive ? theme.colors.accent : 'transparent', opacity: pressed ? 0.8 : 1 })}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#2b3990', alignItems: 'center', justifyContent: 'center' }}>
-            <Text maxFontSizeMultiplier={theme.textScale.fixed}
-              style={{ color: '#ffffff', fontSize: 14, fontWeight: theme.weight.heavy as any, letterSpacing: 0.4 }}>
-              {initialsOf(name)}
-            </Text>
-          </View>
-        </Pressable>
+            <CompanyAvatar size={36} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );

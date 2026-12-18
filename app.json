@@ -129,6 +129,14 @@
     "plugins": [
       "./plugins/withOptionalPortraitFeature.cjs",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a company logo to show in MEXA.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false

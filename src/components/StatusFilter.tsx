@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ThemeText as Text } from './ThemeText';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -13,15 +13,15 @@ export function StatusFilter({ chips, value, onChange, accessibilityLabel }: {
 }) {
   const theme = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={accessibilityLabel}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: theme.spacing.lg, paddingVertical: 2 }}>
+    <View accessibilityLabel={accessibilityLabel}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingHorizontal: theme.spacing.lg, paddingVertical: 2 }}>
       {chips.map(c => {
         const on = c.key === value;
         return (
           <Pressable key={c.key} onPress={() => onChange(c.key)} accessibilityRole="button"
             accessibilityState={{ selected: on }} accessibilityLabel={`${c.label}${c.count != null ? `, ${c.count}` : ''}`}
             style={({ pressed }) => ({
-              flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, paddingHorizontal: 14,
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 42, paddingHorizontal: 12, flexGrow: 1,
               borderRadius: theme.radius.pill, borderWidth: 1,
               borderColor: on ? theme.colors.surface : theme.colors.fieldChipBorder,
               backgroundColor: on ? theme.colors.surface : pressed ? 'rgba(255,255,255,0.24)' : theme.colors.fieldChip,
@@ -37,6 +37,6 @@ export function StatusFilter({ chips, value, onChange, accessibilityLabel }: {
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }

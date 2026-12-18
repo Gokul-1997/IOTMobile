@@ -4,6 +4,7 @@ import { LatestRequest } from '../api/latestRequest';
 import { sessionVersion } from '../api/session';
 import { mayUseAssistant } from '../auth/permissions';
 import { useAuthStore } from './authStore';
+import { chartScope, createChart, validChart } from './chartLibrary';
 import { getPref, setPref } from './prefs';
 import type { AuthUser } from '../types/auth';
 import type { AssistantMessage, AssistantStatus } from '../types/assistant';
@@ -66,7 +67,7 @@ function errorMessage(error: any, fallback: string): string {
   return typeof text === 'string' && text.trim() ? text.trim().slice(0, 700) : fallback;
 }
 
-/** Session memory only, besides the agreement above. Nothing is sent to an AI provider directly. */
+/** Conversation text stays in session memory. Only chart snapshots and consent are saved locally. */
 export const useAssistantStore = create<AssistantState>((set, get) => {
   const closed = () => !allowed() || !get().status?.enabled || get().unavailable || get().consent !== true
     || (get().status?.allowance?.remaining ?? 1) <= 0;
@@ -88,11 +89,18 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
     try {
       const reply = await askAssistant(history, controller.signal);
       if (!current()) return true;
+      const user = useAuthStore.getState().user;
+      const chart = reply.kind === 'answer' && validChart(reply.chart) ? reply.chart : undefined;
+      // The server already counted this question. A local storage error must
+      // not turn a valid answer into a retry that consumes more allowance.
+      const chartSaved = chart && user
+        ? await createChart(user, chart, 'ai').then(() => true, () => false) : undefined;
+      if (!current()) return true;
       allowanceRevision++;
       const status = get().status!;
       set({ status: reply.allowance ? { ...status, allowance: reply.allowance } : status,
         messages: [...get().messages, { id: nextId(), role: 'assistant' as const, text: reply.text,
-          kind: reply.kind, sig: reply.sig, sources: reply.sources }].slice(-80) });
+          kind: reply.kind, sig: reply.sig, sources: reply.sources, chart, chartSaved }].slice(-80) });
     } catch (error: any) {
       if (!current()) return true;
       const code = error?.response?.data?.code;
@@ -174,9 +182,7 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
 });
 
 function scopeKey(user: AuthUser | null): string {
-  return JSON.stringify(user && [user.id, user.company_id, user.plant_id, user.auth_revision, user.is_snt_super,
-    [...(user.roles ?? [])].sort(), [...(user.permissions ?? [])].sort(),
-    Array.isArray(user.company_permissions) ? [...user.company_permissions].sort() : user.company_permissions]);
+  return user ? chartScope(user) : '';
 }
 
 // Reset synchronously when refreshed access changes, including an auth revision

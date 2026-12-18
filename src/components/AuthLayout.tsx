@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { useTheme } from '../theme/ThemeProvider';
 import { BrandLogo } from './StmMexaLogo';
+import { MEXA_TAGLINE } from './LaunchLogo';
+import { ScreenHelp } from './ScreenHelp';
 import { PRIVACY_POLICY_URL, openLink } from '../config/legal';
 
 /*
@@ -36,11 +38,14 @@ export function AuthLayout({ title, subtitle, children, top }: {
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.xl }}>
           {/* phone width at most: on a tablet the form stays a form, not a banner */}
           <View style={[{ width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.radius.xl, padding: theme.spacing.xl }, theme.shadow.raised]}>
+            <View style={{ position: 'absolute', top: 6, right: 6, zIndex: 1 }}>
+              <ScreenHelp screen="Login" />
+            </View>
             <View style={{ alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.xl }}>
-              <BrandLogo width={150} />
-              <Text style={{ color: theme.colors.textMuted, fontSize: theme.type.micro, fontWeight: theme.weight.bold as any,
-                letterSpacing: 2, textTransform: 'uppercase', textAlign: 'center' }}>
-                Machine Monitoring System
+              <BrandLogo width={184} />
+              <Text style={{ color: theme.colors.textSecondary, fontSize: theme.type.caption, fontWeight: theme.weight.medium,
+                textAlign: 'center' }}>
+                {MEXA_TAGLINE}
               </Text>
             </View>
             <Text accessibilityRole="header" style={{ fontSize: theme.type.title, fontWeight: theme.weight.heavy as any, color: theme.colors.textPrimary }}>

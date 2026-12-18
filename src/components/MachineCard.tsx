@@ -23,12 +23,31 @@ export function Meter({ value, color, height = 6 }: { value: number; color: stri
  * coloured top edge and a worded pill (an alarm outranks Running / Idle, as
  * on the web list). Then who and what, utilisation, and run / idle time.
  */
-export function MachineCard({ m, onPress }: { m: DashboardMachine; onPress?: () => void }) {
+export function MachineCard({ m, compact = false, onPress }: { compact?: boolean; m: DashboardMachine; onPress?: () => void }) {
   const theme = useTheme();
   const key = statusKey(m.status, m.alarm);
   const c = statusColors(theme.colors, key);
   const util = Math.max(0, Math.min(100, Number(m.utilization) || 0));
   const target = Number(m.target_qty) || 0;
+  if (compact) {
+    return (
+      <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityHint={onPress ? 'Opens the machine' : undefined}
+        style={({ pressed }) => ({ padding: 14, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface,
+          gap: 8, borderLeftWidth: 5, borderLeftColor: c.dot, opacity: pressed ? 0.82 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text numberOfLines={1} style={{ flex: 1, fontWeight: '800', fontSize: 16, color: theme.colors.textPrimary }}>{m.machine_serial_no}</Text>
+          <StatusPill status={key} size="sm" />
+          {onPress && <Ionicons name="chevron-forward" size={17} color={theme.colors.textMuted} />}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
+          <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>{m.alarm ? m.status + ' · ' : ''}{util.toFixed(0)}% utilization</Text>
+          <Text style={{ color: theme.colors.textPrimary, fontWeight: '700', fontSize: 13 }}>{m.achieved_qty ?? m.produced_qty ?? 0}{target ? ' / ' + target : ''} parts</Text>
+        </View>
+        <Meter value={util} color={c.dot} height={4} />
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
